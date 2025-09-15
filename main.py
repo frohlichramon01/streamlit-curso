@@ -2,6 +2,29 @@ import pandas as pd
 
 import streamlit as st
 
+
+def calc_general_stats(df:pd.DataFrame):
+    df_data = df.groupby(by="Data")[["Valor"]].sum()
+    df_data["lag_1"] = df_data["Valor"].shift(1)
+    df_data["Diferença Mensal Absoluta"] = df_data["Valor"] - df_data["lag_1"]
+    df_data["Media 6M Diferença Mensal Absoluta"] = df_data["Diferença Mensal Absoluta"].rolling(6).mean()
+    df_data["Media 12M Diferença Mensal Absoluta"] = df_data["Diferença Mensal Absoluta"].rolling(12).mean()
+    df_data["Media 24M Diferença Mensal Absoluta"] = df_data["Diferença Mensal Absoluta"].rolling(24).mean()
+
+    df_data["Diferença Mensal Relativa"] = df_data["Valor"] / df_data["lag_1"] -1
+
+    df_data["Evolução 6M Total"] = df_data["Valor"].rolling(6).apply(lambda x: x[-1] - x[0])
+    df_data["Evolução 12M Total"] = df_data["Valor"].rolling(12).apply(lambda x: x[-1] - x[0])
+    df_data["Evolução 24M Total"] = df_data["Valor"].rolling(24).apply(lambda x: x[-1] - x[0])
+
+    df_data["Evolução 6M Relativa"] = df_data["Valor"].rolling(6).apply(lambda x: x[-1] / x[0] - 1)
+    df_data["Evolução 12M Relativa"] = df_data["Valor"].rolling(12).apply(lambda x: x[-1] / x[0] - 1)
+    df_data["Evolução 24M Relativa"] = df_data["Valor"].rolling(24).apply(lambda x: x[-1] / x[0] - 1)
+
+    df_data = df_data.drop("lag_1", axis=1)
+
+    return df_data
+
 # https://streamlit-emoji-shortcodes-streamlit-app-gwckff.streamlit.app/
 st.set_page_config(page_title="Finanças", page_icon=":money_with_wings:")
 
@@ -43,4 +66,41 @@ if file_upload:
 
         date = st.selectbox("Filtro Data", options=df_instituicao.index.unique())
         st.bar_chart(df_instituicao.loc[date])
-        
+
+    exp3 = st.expander("Estatísticas Gerais")
+    df_stats = calc_general_stats(df)
+
+    columns_config = {
+        "Valor": st.column_config.NumberColumn("Valor", format="R$ %.2f"),
+        "Diferença Mensal Absoluta": st.column_config.NumberColumn("Diferença Mensal Absoluta", format="R$ %.2f"),
+        "Media 6M Diferença Mensal Absoluta": st.column_config.NumberColumn("Media 6M Diferença Mensal Absoluta", format="R$ %.2f"),
+        "Media 12M Diferença Mensal Absoluta": st.column_config.NumberColumn("Media 12M Diferença Mensal Absoluta", format="R$ %.2f"),
+        "Media 24M Diferença Mensal Absoluta": st.column_config.NumberColumn("Media 24M Diferença Mensal Absoluta", format="R$ %.2f"),
+        "Evolução 6M Total":  st.column_config.NumberColumn("Evolução 6M Total", format="R$ %.2f"),
+        "Evolução 12M Total":  st.column_config.NumberColumn("Evolução 12M Total", format="R$ %.2f"),
+        "Evolução 24M Total":  st.column_config.NumberColumn("Evolução 24M Total", format="R$ %.2f"),
+        "Diferença Mensal Relativa": st.column_config.NumberColumn("Diferença Mensal Relativa", format="percent"),
+        "Evolução 6M Relativa": st.column_config.NumberColumn("Evolução 6M Relativa", format="percent"),
+        "Evolução 12M Relativa": st.column_config.NumberColumn("Evolução 12M Relativa", format="percent"),
+        "Evolução 24M Relativa": st.column_config.NumberColumn("Evolução 24M Relativa", format="percent")
+    }
+
+    tab_stats, tab_abs, tab_rel = exp3.tabs(tabs=["Dados", "Histórico de Evolução", "Crescimento Relativo"])
+
+    with tab_stats:
+        st.dataframe(df_stats, column_config=columns_config)
+
+    with tab_abs:
+        absolutas = ["Diferença Mensal Absoluta", 
+                    "Media 6M Diferença Mensal Absoluta",
+                    "Media 12M Diferença Mensal Absoluta",
+                    "Media 24M Diferença Mensal Absoluta",]
+        st.line_chart(df_stats[absolutas])
+
+    with tab_rel:
+        relativas = ["Diferença Mensal Relativa",
+                    "Evolução 6M Relativa",
+                    "Evolução 12M Relativa",
+                    "Evolução 24M Relativa"]
+        st.line_chart(data=df_stats[relativas])
+
