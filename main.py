@@ -104,3 +104,39 @@ if file_upload:
                     "Evolução 24M Relativa"]
         st.line_chart(data=df_stats[relativas])
 
+    with st.expander("Metas"):
+
+
+        col1, col2 = st.columns(2)
+
+        data_inicio_meta = col1.date_input("Início da Meta", max_value=df_stats.index.max())
+        data_filtrada = df_stats.index[df_stats.index <= data_inicio_meta][-1]
+        
+        custos_fixos = col1.number_input("Custos Fixos", min_value=0., format="%.2f")
+
+        salario_bruto = col2.number_input("Salário Bruto", min_value=0., format="%.2f")
+        salario_liquido = col2.number_input("Salário Líquido", min_value=0., format="%.2f")
+
+        valor_inicio = df_stats.loc[data_inicio_meta]["Valor"]
+        col1.markdown("**Patrimonio no Início da Meta**: " + f"R$ {valor_inicio:.2f}")
+
+
+        col1_pot, col2_pot = st.columns(2)
+        mensal = salario_liquido - custos_fixos
+        anual = mensal * 12
+
+        
+        with col1_pot.container(border=True):
+            st.markdown("**Potencial Arrecadação Mês**:\n\n " + f"R$ {mensal:.2f}")
+
+        with col2_pot.container(border=True):
+            st.markdown("**Potencial Arrecadação Ano**:\n\n " + f"R$ {anual:.2f}")
+
+        with st.container(border=True):
+            col1_meta, col2_meta = st.columns(2)
+            with col1_meta:
+                meta_estipulada = st.number_input("Meta estipulada", min_value=-9999999. , format="%.2f", value=anual)
+
+            with col2_meta:
+                patrimonio_final = meta_estipulada+valor_inicio
+                st.markdown(f"Patrimônio estimado pós meta: \n\n R$ {patrimonio_final:.2f}")
